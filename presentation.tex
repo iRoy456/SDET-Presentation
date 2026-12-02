@@ -1,0 +1,561 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+% Colours matching default Beamer (structure colour = rgb 0.2,0.2,0.7).
+\definecolor{ink}{rgb}{0.2,0.2,0.7}
+\definecolor{soft}{gray}{0.45}
+\definecolor{accent}{rgb}{0.75,0.1,0.1}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Presenter of each slide (kept in the source only, not shown on the slides).
+\newcommand{\speaker}[1]{}
+
+\newcommand{\key}[1]{\textcolor{ink}{\textbf{#1}}}
+\newcommand{\bad}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\finding}[1]{\par\smallskip\colorbox{ink!8}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\key{Finding.} #1}}}
+\newcommand{\fig}[2]{\includegraphics[width=#1\linewidth]{figures/#2}}
+% Highlighted card: \card{width as fraction of \linewidth}{headline}{one-line explanation}
+\newcommand{\card}[3]{\colorbox{ink!8}{\parbox[t][2.3cm][t]{\dimexpr#1\linewidth-2\fboxsep}{%
+  \raggedright\key{#2}\par\smallskip{\small #3}}}}
+\tikzset{box/.style={draw=ink, rounded corners=2pt, align=center, font=\small, inner sep=5pt, fill=ink!4},
+         arr/.style={-{Stealth[length=2.2mm]}, thick, ink}}
+
+\title{Few Samples, Fair Thresholds}
+\subtitle{Detecting drift in gas-sensor arrays with classical and nonparametric two-sample tests}
+\author{Mayank \and Aayush \and Ponnam \and Inesh}
+\institute{SDET Final Project, IIIT Hyderabad}
+\date{}
+
+\begin{document}
+
+% ======================================================= 1
+\speaker{}
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ======================================================= 2
+\speaker{Mayank}
+\begin{frame}{Problem statement and objectives}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\begin{itemize}
+\item Gas sensors \key{drift} as they age: same gas, different reading months later.
+\item Models trained on old data then fail \emph{silently}.
+\item \key{Goal:} detect drift from \key{very few} new samples.
+\end{itemize}
+\medskip
+\key{Question.} Do \emph{classical} tests (bell-curve assumption) need fewer samples than \emph{assumption-free} tests, on data that is not bell-shaped?
+
+\medskip
+{\small\key{Objectives:} sample efficiency $\cdot$ fair thresholds $\cdot$ choice of projection $\cdot$ gas/concentration control $\cdot$ value of covariance tests}
+\end{column}
+\begin{column}{0.48\textwidth}
+\fig{1}{problem_drift.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 3
+\speaker{Inesh}
+\begin{frame}{Inspiration: \emph{Failing Loudly} (Rabanser et al., NeurIPS 2019)}
+\centering
+\begin{tikzpicture}[node distance=7mm]
+\node[box, text width=3.1cm] (a) {Images (MNIST, CIFAR-10)\\+ a shift added on purpose};
+\node[box, text width=3.3cm, right=of a] (b) {Dimension reduction\\(PCA, random projections,\\autoencoders, classifier outputs)};
+\node[box, text width=2.9cm, right=of b] (c) {Two-sample test\\(KS + Bonferroni, MMD)};
+\node[box, text width=1.6cm, right=of c] (d) {Shift\\or not?};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+\end{tikzpicture}
+
+\bigskip
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\key{What they asked}
+\begin{itemize}
+\item Which reduction + test combination detects dataset shift best?
+\item How does detection grow with the number of samples (up to thousands)?
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\key{What they found}
+\begin{itemize}
+\item Simple pipelines are hard to beat.
+\item Per-feature tests with Bonferroni do about as well as multivariate tests.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 4
+\speaker{Inesh}
+\begin{frame}{What is new in our project}
+\centering
+{\large \textit{Failing Loudly} asked \emph{which} detector works on large, artificial shifts.\\[2pt]
+We ask \key{when and why} a test works on \key{real drift} with \key{very few samples}.}
+
+\bigskip
+\card{0.31}{1. Real drift}{36 months of genuine sensor ageing, not shifts added by hand.}\hfill
+\card{0.31}{2. Very few samples}{Decisions from 5--30 readings: the situation sensors actually face.}\hfill
+\card{0.31}{3. A fair race}{Every test gets the same 5\% false-alarm budget.}
+
+\medskip
+\card{0.31}{4. Hidden cause removed}{Same gas and concentration on both sides. This changes the winner.}\hfill
+\card{0.31}{5. Explained, not just measured}{Theory predicts the best PCA size in 9 of 9 batches.}\hfill
+\card{0.31}{6. Classical tests, stress-tested}{Tested on data that breaks their assumptions.}
+\end{frame}
+
+% ======================================================= 5
+\speaker{Mayank}
+\begin{frame}{Dataset: UCI Gas Sensor Array Drift}
+\begin{columns}[c]
+\begin{column}{0.34\textwidth}
+\begin{itemize}
+\item 13,910 measurements over 36 months, in \key{10 batches}.
+\item 16 sensors $\times$ 8 features = \key{128 features}.
+\item 6 gases at different concentrations.
+\item \key{Batch 1} = reference;\\ Batches 2--10 = later data to test.
+\end{itemize}
+\medskip
+{\small The gas mix changes from batch to batch (right). This matters later.}
+\end{column}
+\begin{column}{0.65\textwidth}
+\fig{1}{gas_composition.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 6
+\speaker{Aayush}
+\begin{frame}{Signal model}
+A measurement $x\in\mathbb{R}^{128}$ from batch $b$, gas $g$, concentration $c$:
+\vspace{-0.6em}
+\[
+x \;=\; \underbrace{\mu(g,c)}_{\text{what the gas does}} \;+\; \underbrace{\delta_b}_{\text{drift}} \;+\; \underbrace{\varepsilon}_{\text{noise}}
+\]
+\vspace{-1.4em}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\begin{itemize}
+\item Noise $\varepsilon$: correlated, \key{not Gaussian}.
+\item $H_0$: reference and new samples have the \key{same distribution}.
+\item $H_1$: the mean shifts ($\delta_b\neq0$) and/or the spread changes.
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\bad{Confounding:} if the gas mix differs between batches, $\mu(g,c)$ alone can look like drift (toy example below: no drift at all).
+\end{column}
+\end{columns}
+\smallskip
+\centering
+\fig{0.66}{b8_confounding.png}
+\end{frame}
+
+% ======================================================= 7
+\speaker{Ponnam}
+\begin{frame}{How a test decides}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}
+\begin{enumerate}
+\item Compute a \key{statistic} $T$: how different the two samples look.
+\item Compare $T$ with its ``no drift'' distribution: the \key{p-value}.
+\item Declare drift if $p<\alpha=0.05$.
+\end{enumerate}
+\medskip
+\begin{itemize}
+\item \key{Size} = false-alarm rate (should be 5\%).
+\item \key{Power} = detection rate.
+\item \key{Permutation}: shuffle the labels $B$ times to get the ``no drift'' world:
+\[ p=\frac{1+\#\{T^*\ge T\}}{B+1} \]
+\end{itemize}
+\end{column}
+\begin{column}{0.56\textwidth}
+\fig{1}{b1_null_distribution.png}\\[2pt]
+\fig{1}{b5_permutation.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 8
+\speaker{Mayank}
+\begin{frame}{What the data tells us}
+\centering
+\fig{0.9}{eda.png}
+
+\medskip
+\begin{tabular}{ll}
+\key{Not Gaussian} (all 128 features fail a normality test) & $\Rightarrow$ fair thresholds\\
+\key{Gas mix differs} between batches & $\Rightarrow$ matching\\
+\key{Highly compressible}, strongly correlated features & $\Rightarrow$ dimension reduction (PCA)\\
+\key{Drift changes mean and spread} & $\Rightarrow$ covariance tests\\
+\end{tabular}
+\end{frame}
+
+% ======================================================= 9
+\speaker{Mayank}
+\begin{frame}{How we run every test}
+\centering
+\begin{tikzpicture}[node distance=3mm and 5mm]
+\node[box, text width=3.7cm] (cal) {Batch 1 \key{calibration}:\\fit scaling + PCA \emph{once}};
+\node[box, text width=3.7cm, below=of cal] (ref) {Batch 1 \key{reference} pool};
+\node[box, text width=3.7cm, below=of ref] (new) {Batch $b$: \key{new} data};
+\node[box, text width=2.2cm, right=9mm of ref] (draw) {Draw $n$ rows\\from each};
+\node[box, text width=2.0cm, right=of draw] (stat) {Statistic $T$\\+ cutoff};
+\node[box, text width=1.6cm, right=of stat] (dec) {Drift?\\yes / no};
+\node[box, text width=2.8cm, below=6mm of stat] (rep) {Repeat 200 times\\$\Rightarrow$ detection rate};
+\draw[arr] (cal.east) -| (draw.north);
+\draw[arr] (ref) -- (draw); \draw[arr] (new.east) -| (draw.south);
+\draw[arr] (draw) -- (stat); \draw[arr] (stat) -- (dec); \draw[arr] (dec.south) |- (rep.east);
+\end{tikzpicture}
+
+\medskip
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\begin{itemize}
+\item $n = 5$--$30$ per group; \key{score:} smallest $n$ with 80\% detection.
+\item \key{Every test sees the same random trials.}
+\end{itemize}
+\end{column}
+\begin{column}{0.47\textwidth}
+\begin{itemize}
+\item Batch 1 vs Batch 1 measures false alarms.
+\item Matched data is scarce (17 rows for Batch 9): small $n$ is real.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 10
+\speaker{Mayank}
+\begin{frame}{Per-feature tests: Welch $t$ with Bonferroni}
+\begin{columns}[c]
+\begin{column}{0.47\textwidth}
+For each feature $j=1,\dots,128$:
+\[
+t_j=\frac{\bar x_j-\bar y_j}{\sqrt{s_{x,j}^2/n+s_{y,j}^2/m}}
+\]
+{\small Gap between the means, in units of its noise.}
+
+\medskip
+\key{Bonferroni:} drift if any $p_j<\alpha/128$. Safe for 128 tests, but \key{far too cautious} when features are correlated (right).
+\finding{With Bonferroni, false alarms are only 0--0.5\% instead of 5\%, so real drift is missed.}
+\end{column}
+\begin{column}{0.53\textwidth}
+\fig{1}{b3_bonferroni_correlation.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 11
+\speaker{Mayank}
+\begin{frame}{Fair thresholds: max-$|t|$ with permutation}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+\[ T_{\max}=\max_{j}\,|t_j| \]
+{\small The most-shifted feature.}
+
+\medskip
+\begin{itemize}
+\item The cutoff comes from \key{shuffling} the labels, so it automatically accounts for correlated features.
+\item Every test is recalibrated to \key{5\% false alarms}, then compared again.
+\end{itemize}
+\finding{About \key{half} of the classical advantage came from the cutoff, not the test. Welch's samples needed: 13.9 with Bonferroni, 9.4 as max-$|t|$.}
+\end{column}
+\begin{column}{0.55\textwidth}
+\fig{1}{calibration.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 12
+\speaker{Aayush}
+\begin{frame}{Dimension reduction and Hotelling $T^2$}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\begin{itemize}
+\item With 128 features and 10 samples, the covariance matrix \key{cannot be inverted}.
+\item PCA fitted once on calibration data keeps $k$ directions (PCA6, PCA8).
+\end{itemize}
+\[
+T^2=\frac{nm}{n+m}\,(\bar x-\bar y)^\top S_p^{-1}(\bar x-\bar y)
+\]
+{\small The $t$-test in $k$ dimensions: the mean gap measured \emph{against the correlation shape} (Mahalanobis distance).}
+\[
+F=\frac{n+m-k-1}{k(n+m-2)}\,T^2\sim F_{k,\,n+m-k-1}
+\]
+\end{column}
+\begin{column}{0.46\textwidth}
+\fig{0.92}{b4_mahalanobis.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 13
+\speaker{Aayush}
+\begin{frame}{Choosing the projection}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+\begin{itemize}
+\item Too few components: drift is \key{thrown away}.
+\item Too many: the covariance is \key{costly to estimate} from few samples.
+\item More variance kept $\neq$ better detection.
+\item Global PCA generally beats sensor-wise PCA.
+\end{itemize}
+\finding{PCA6/8 Hotelling is the best test without matching (8.7 samples). Its $F$ cutoff is already fair: mean tests are robust to non-Gaussian data.}
+\end{column}
+\begin{column}{0.54\textwidth}
+\fig{1}{ushape.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 14
+\speaker{Ponnam}
+\begin{frame}{Gaussian likelihood tests: does the spread change?}
+\centering
+\fig{0.72}{mean_vs_spread.png}
+
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\key{Covariance LRT} (same spread?)
+\[
+\Lambda_{\text{cov}}=N\log|\hat\Sigma_p|-n\log|\hat\Sigma_x|-m\log|\hat\Sigma_y|
+\]
+\end{column}
+\begin{column}{0.47\textwidth}
+\key{Joint GLRT} (same mean \emph{and} spread?)
+\[
+\Lambda_{\text{joint}}=N\log|\hat\Sigma_0|-n\log|\hat\Sigma_x|-m\log|\hat\Sigma_y|
+\]
+\end{column}
+\end{columns}
+{\small $\hat\Sigma_x,\hat\Sigma_y$: each group's own covariance; $\hat\Sigma_p$: pooled, each around its own mean; $\hat\Sigma_0$: all data around one common mean. Large $\Lambda$ = the groups differ.}
+\end{frame}
+
+% ======================================================= 15
+\speaker{Ponnam}
+\begin{frame}{Why textbook $\chi^2$ cutoffs fail}
+\centering
+\fig{0.86}{chi_square.png}
+\raggedright
+\begin{itemize}
+\item \key{Wilks' theorem:} $\Lambda\approx\chi^2_{\text{df}}$, but only for large $n$ and Gaussian data. Covariance tests react strongly to heavy tails; mean tests do not.
+\end{itemize}
+\finding{$\chi^2$ cutoffs raise \bad{82--100\% false alarms}; permutation restores 5\%. Even then, covariance information adds \key{no extra power} over the mean test.}
+\end{frame}
+
+% ======================================================= 16
+\speaker{Inesh}
+\begin{frame}{Nonparametric tests: Kolmogorov--Smirnov}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+\begin{itemize}
+\item No assumption about the shape of the data.
+\end{itemize}
+\[
+D_j=\sup_z\big|F_{n,j}(z)-G_{m,j}(z)\big|
+\]
+{\small Largest gap between the two cumulative curves.}
+\begin{itemize}
+\item \key{KS + Bonferroni}: one test per feature.
+\item \key{max-KS} $=\max_j D_j$ with a permutation cutoff.
+\end{itemize}
+\finding{KS is coarse at small $n$ (about 1\% detection at $n=5$). Its earlier wins over Welch disappear once both get fair cutoffs.}
+\end{column}
+\begin{column}{0.54\textwidth}
+\fig{1}{b3_ks_ecdf.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 17
+\speaker{Inesh}
+\begin{frame}{Nonparametric tests: Maximum Mean Discrepancy (MMD)}
+\begin{columns}[c]
+\begin{column}{0.46\textwidth}
+Compares the \key{whole} multivariate distributions:
+\[
+\widehat{\mathrm{MMD}}^2=\overline{k(x,x')}+\overline{k(y,y')}-2\,\overline{k(x,y)}
+\]
+\[
+k(a,b)=\exp\!\Big(-\frac{\|a-b\|^2}{2\sigma^2}\Big)
+\]
+{\small Similarity within each group vs across groups. $\sigma^2$ = median squared distance; cutoff by permutation.}
+\finding{MMD keeps 5\% false alarms but needs more samples than Hotelling (11.8 vs 8.7). It works better on all 128 features than on PCA.}
+\end{column}
+\begin{column}{0.52\textwidth}
+\fig{1}{b7_mmd.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 18
+\speaker{Inesh}
+\begin{frame}{Confounding: matching the gas and concentration}
+\begin{columns}[c]
+\begin{column}{0.54\textwidth}
+\fig{1.08}{b8_stratified_permutation.png}
+\begin{itemize}
+\item Both samples get the \key{same counts} of each (gas, concentration).
+\item Labels are shuffled \key{only inside each stratum}.
+\item Some settings are \key{not testable}: with $n=5$, too few relabellings exist for $p<0.05$.
+\end{itemize}
+\end{column}
+\begin{column}{0.44\textwidth}
+\fig{1}{matching.png}
+\finding{Matching makes drift \emph{easier} to find, and the \key{winner changes to max-$|t|$}. The same max-$|t|$ statistic gives 3\% with Bonferroni and 98\% with permutation.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 19
+\speaker{Ponnam}
+\begin{frame}{Paired tests on matched samples}
+\begin{columns}[c]
+\begin{column}{0.46\textwidth}
+Pair each new row with a reference row of the same gas and concentration: $d_i=x_i-y_i$.
+\[
+T^2_{\text{paired}}=n\,\bar d^\top S_d^{-1}\bar d,\qquad
+\max_j\frac{|\bar d_j|}{s_{d,j}/\sqrt n}
+\]
+\begin{itemize}
+\item \key{Sign flips:} under no drift, each $d_i$ is equally likely to be $+$ or $-$.
+\end{itemize}
+\finding{Pairing \key{lowers} power. The paired covariance is estimated from only $n$ differences, while within-stratum shuffling already removes the gas effect at no cost.}
+\end{column}
+\begin{column}{0.52\textwidth}
+\fig{1}{paired.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 20
+\speaker{Aayush}
+\begin{frame}{Theory: what makes a projection good?}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+Gaussian mean-shift model: power depends on the \key{noncentrality} $\delta^2$ (drift size in noise units).
+\[
+\rho_k=\frac{\delta_k^2}{\delta^2}\in[0,1]
+\]
+{\small Share of the drift the $k$ kept directions capture.}
+\end{column}
+\begin{column}{0.46\textwidth}
+Samples needed for 80\% power:
+\[
+\frac{n_k}{n_d}=\frac{L_k}{\rho_k\,L_d}
+\]
+{\small $L_k$: noncentrality needed with $k$ dimensions. Estimating the covariance costs extra (df $=2n-k-1$).}
+\end{column}
+\end{columns}
+\medskip
+\centering
+\fig{0.82}{b9_tradeoff.png}
+\end{frame}
+
+% ======================================================= 21
+\speaker{Aayush}
+\begin{frame}{Analytical findings}
+\centering
+\fig{0.62}{theory.png}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\key{What the theory gets right}
+\begin{itemize}
+\item Best number of components in \key{9 of 9} batches.
+\item Same U-shape as the experiments.
+\end{itemize}
+\key{Key insight:} PCA6 keeps little of the drift, yet wins: the gain is \key{cheap covariance estimation}.
+\end{column}
+\begin{column}{0.48\textwidth}
+\key{Where it breaks}
+\begin{itemize}
+\item Conservative: real drift also changes the spread.
+\item Batch 2 is mainly a spread change (87 predicted, 20 observed).
+\item Our explanation of the matched reversal was \key{rejected}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 22
+\speaker{Ponnam}
+\begin{frame}{Validity check and limitations}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\fig{1}{validity.png}
+{\small Every shuffle-calibrated test, in every no-drift setting: false alarms cluster at 5\%. Only one setting (9.5\%) is above the chance range.}
+\end{column}
+\begin{column}{0.47\textwidth}
+\key{Limitations}
+\begin{itemize}
+\item One dataset.
+\item Pooled statistics can miss changes in opposite directions across strata.
+\item Small matched pools reuse the same rows.
+\item Unmeasured operating conditions may differ.
+\item The theory assumes a Gaussian mean shift.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================= 23
+\speaker{Inesh}
+\begin{frame}{Conclusions}
+\centering
+\card{0.31}{Classical tests win}{Fewest samples, even on non-Gaussian data.}\hfill
+\card{0.31}{The cutoff matters}{Same statistic: 3\% detection with Bonferroni, 98\% with permutation.}\hfill
+\card{0.31}{Small projections win}{6--8 components are cheap to estimate. Theory predicts the best size.}
+
+\medskip
+\card{0.31}{Control the comparison}{Matching gas and concentration changes the winner.}\hfill
+\card{0.31}{Textbook cutoffs can fail}{Up to 100\% false alarms for covariance tests.}\hfill
+\card{0.31}{Spread adds nothing}{Testing the covariance never beat testing the mean.}
+
+\bigskip
+\colorbox{ink!15}{\parbox{\dimexpr\linewidth-2\fboxsep}{\centering\large
+\key{Takeaway:} use simple classical statistics, but \key{set the cutoff by shuffling the data}.}}
+
+\medskip
+{\small\color{soft} Future work: more datasets; a covariance test that works within each gas/concentration group.}
+\end{frame}
+
+% ======================================================= 24
+\speaker{Inesh}
+\begin{frame}{Individual contributions}
+\centering
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{L{2.4cm}L{11cm}}
+\toprule
+\key{Mayank} & Data loading and exploration, experimental protocol, per-feature tests and permutation calibration\\
+\key{Aayush} & PCA and Hotelling experiments, projection comparison, theoretical analysis\\
+\key{Ponnam} & Gaussian likelihood tests (covariance LRT, joint GLRT), paired tests, validity checks\\
+\key{Inesh} & Nonparametric baselines (KS, MMD), gas/concentration-matched experiments, final comparison\\
+\midrule
+\key{All} & Report and presentation\\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% ======================================================= 25
+\speaker{}
+\begin{frame}
+\centering
+\vfill
+{\Huge\color{ink} Thank you}
+
+\bigskip
+{\large Questions?}
+
+\vfill
+{\small\color{soft} Code, results and data: \texttt{github.com/Incognius/SDET-Project}}
+\end{frame}
+
+\end{document}
